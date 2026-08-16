@@ -1,0 +1,214 @@
+---
+title: "Objective_2_traits_analysis"
+format: html
+editor: visual
+---
+
+```{r libraries}
+library(tidyverse)
+library(janitor)
+library(gt)
+
+```
+
+
+```{r load-data}
+AWY2a_df <- read.csv("~/STEC_139/Objective_2_traits_analysis/data/AWY2a_20_07_2026_1555.results.csv")
+AY2a_df <- read.csv("~/STEC_139/Objective_2_traits_analysis/data/AY2a_20_07_2026_1555.results.csv")
+SY2c_df <- read.csv("~/STEC_139/Objective_2_traits_analysis/data/Sy2c_20_07_2026_1555.results.csv")
+```
+
+
+
+```{r SY2c_table}
+SY2c_genes <- SY2c_df |>
+  filter(
+    Number_pos_present_in == 6,
+    Number_neg_present_in == 0,
+    Number_pos_not_present_in == 0,
+    Number_neg_not_present_in == 56
+  ) |>
+  select(
+    Gene,
+    Non.unique.Gene.name,
+    Annotation,
+    Number_pos_present_in,
+    Number_neg_present_in,
+    Sensitivity,
+    Specificity,
+    Naive_p,
+    Bonferroni_p,
+    Benjamini_H_p
+  ) |>
+  arrange(Naive_p)
+
+SY2c_genes
+
+
+```
+
+
+```{r SY2c_categories}
+
+SY2c_genes_categorized <- SY2c_genes |>
+  mutate(
+    Category = case_when(
+      # Structural / virion components
+      str_detect(Annotation, regex(
+        "capsid|tail|baseplate|portal|tape measure|head[- ]?tail|sheath|spike|connector|morphogenesis",
+        ignore_case = TRUE
+      )) ~ "Phage structural",
+
+      str_detect(Annotation, regex("terminase", ignore_case = TRUE)) ~
+        "Terminase",
+
+      # Phage machinery / regulatory / other phage-associated
+      str_detect(Annotation, regex(
+        "phage|bacteriophage|prophage|DUF\\d+|Nle[A-Za-z0-9-]*|effector",
+        ignore_case = TRUE
+      )) ~ "Phage machinery/other",
+
+      str_detect(Annotation, regex("hypothetical protein", ignore_case = TRUE)) ~
+        "Hypothetical protein",
+
+      str_detect(Annotation, regex("transcript|regulat|antitermination", ignore_case = TRUE)) ~
+        "Transcriptional/regulatory",
+
+      str_detect(Annotation, regex("integrase|recombinase|invertase|excisionase", ignore_case = TRUE)) ~
+        "Integrase/recombination",
+
+      str_detect(Annotation, regex("transposase", ignore_case = TRUE)) ~
+        "Transposase",
+
+      TRUE ~ "Other"
+    )
+  )
+
+SY2c_genes_categorized
+```
+
+
+
+```{r SY2c_totals}
+SY2c_summary <- SY2c_genes_categorized |>
+  count(Category, name = "Number_of_genes") |>
+  arrange(Category == "Other", Category)
+
+SY2c_summary_total <- SY2c_summary |>
+  bind_rows(
+    tibble(Category = "Total number of genes unique to trait", Number_of_genes = sum(SY2c_summary$Number_of_genes))
+  )
+
+SY2c_summary_total
+```
+
+```{r AWY2a_table}
+AWY2a_genes <- AWY2a_df |>
+  filter(
+    Number_pos_present_in == 14,
+    Number_neg_present_in == 0,
+    Number_pos_not_present_in == 0,
+    Number_neg_not_present_in == 48
+  ) |>
+  select(
+    Gene,
+    Non.unique.Gene.name,
+    Annotation,
+    Number_pos_present_in,
+    Number_neg_present_in,
+    Sensitivity,
+    Specificity,
+    Naive_p,
+    Bonferroni_p,
+    Benjamini_H_p
+  ) |>
+  arrange(Naive_p)
+
+AWY2a_genes
+
+```
+
+```{r AWY2a_categories}
+AWY2a_genes_categorized <- AWY2a_genes |>
+  mutate(
+    Category = case_when(
+      # Structural / virion components
+      str_detect(Annotation, regex(
+        "capsid|tail|baseplate|portal|tape measure|head[- ]?tail|sheath|spike|connector|morphogenesis",
+        ignore_case = TRUE
+      )) ~ "Phage structural",
+
+      str_detect(Annotation, regex("terminase", ignore_case = TRUE)) ~
+        "Terminase",
+
+      # Phage machinery / regulatory / other phage-associated
+      str_detect(Annotation, regex(
+        "phage|bacteriophage|prophage|DUF\\d+|Nle[A-Za-z0-9-]*|effector",
+        ignore_case = TRUE
+      )) ~ "Phage machinery/other",
+
+      str_detect(Annotation, regex("hypothetical protein", ignore_case = TRUE)) ~
+        "Hypothetical protein",
+
+      str_detect(Annotation, regex("transcript|regulat|antitermination", ignore_case = TRUE)) ~
+        "Transcriptional/regulatory",
+
+      str_detect(Annotation, regex("integrase|recombinase|invertase|excisionase", ignore_case = TRUE)) ~
+        "Integrase/recombination",
+
+      str_detect(Annotation, regex("transposase", ignore_case = TRUE)) ~
+        "Transposase",
+
+      TRUE ~ "Other"
+    )
+  )
+
+AWY2a_genes_categorized
+```
+
+
+
+```{r AWY2a_totals}
+AWY2a_summary <- AWY2a_genes_categorized |>
+  count(Category, name = "Number_of_genes") |>
+  arrange(Category == "Other", Category)
+
+AWY2a_summary_total <- AWY2a_summary |>
+  bind_rows(
+    tibble(Category = "Total number of genes unique to trait", Number_of_genes = sum(AWY2a_summary$Number_of_genes))
+  )
+
+AWY2a_summary_total
+```
+
+
+
+```{r comb_table}
+combined_summary <- SY2c_summary_total |>
+  rename(SY2c_Number_of_genes = Number_of_genes) |>
+  full_join(
+    AWY2a_summary_total |>
+      rename(AWY2a_Number_of_genes = Number_of_genes),
+    by = "Category"
+  )
+
+combined_summary
+```
+
+
+
+```{r clean_table}
+combined_summary |>
+  gt() |>
+  cols_label(
+    Category = "Category",
+    SY2c_Number_of_genes = "Number of genes",
+    AWY2a_Number_of_genes = "Number of genes"
+  ) |>
+  tab_spanner(label = "SY2c", columns = SY2c_Number_of_genes) |>
+  tab_spanner(label = "AWY2a", columns = AWY2a_Number_of_genes) |>
+  tab_header(title = "Gene category counts by trait")
+
+write_csv(combined_summary, "data/combined_summary_SY2c_AWY2a.csv")
+```
+

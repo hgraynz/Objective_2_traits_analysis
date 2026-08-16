@@ -1,0 +1,10 @@
+Category,SY2c_Number_of_genes,AWY2a_Number_of_genes
+Hypothetical protein,21,4
+Integrase/recombination,6,2
+Phage machinery/other,91,18
+Phage structural,37,4
+Terminase,5,2
+Transcriptional/regulatory,10,4
+Transposase,2,NA
+Other,50,28
+Total number of genes unique to trait,222,62
